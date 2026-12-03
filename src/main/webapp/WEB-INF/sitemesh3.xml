@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sitemesh>
+    <mapping path="/trang-chu" decorator="/web.jsp" />
+    <mapping path="/bai-viet/*" decorator="/web.jsp" />
+    <mapping path="/chi-tiet" decorator="/web.jsp" />
+    <mapping path="/tai-khoan" decorator="/web.jsp" />
+    <mapping path="/home" decorator="/admin.jsp" />
+    <mapping path="/quan-tri/*" decorator="/admin.jsp" />
+</sitemesh>
