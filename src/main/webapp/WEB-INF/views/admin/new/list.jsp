@@ -161,6 +161,13 @@
 		    });
 
 			function warningBeforeDelete() {
+					var ids = $('tbody input[type=checkbox]:checked').map(function () {
+			            return $(this).val();
+			        }).get();
+					if (ids.length === 0) {
+						alert('Vui lòng chọn ít nhất 1 bài viết để xóa!');
+						return;
+					}
 					swal({
 					  title: "Xác nhận xóa",
 					  text: "Bạn có chắc chắn muốn xóa hay không",
@@ -172,9 +179,6 @@
 					  cancelButtonText: "Hủy bỏ",
 					}).then(function(isConfirm) {
 					  if (isConfirm) {
-							var ids = $('tbody input[type=checkbox]:checked').map(function () {
-					            return $(this).val();
-					        }).get();
 							deleteNew(ids);
 					  }
 					});

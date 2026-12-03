@@ -32,16 +32,20 @@ public class CommentAPI {
     }
 
     @PostMapping("/api/comment")
-    public ResponseEntity<CommentDTO> createComment(@RequestBody CommentDTO dto) {
+    public ResponseEntity<?> createComment(@RequestBody CommentDTO dto) {
         Authentication auth = getAuthenticatedUser();
         if (auth == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        return ResponseEntity.ok(commentService.save(dto, auth.getName()));
+        try {
+            return ResponseEntity.ok(commentService.save(dto, auth.getName()));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     @PutMapping("/api/comment")
-    public ResponseEntity<CommentDTO> updateComment(@RequestBody CommentDTO dto) {
+    public ResponseEntity<?> updateComment(@RequestBody CommentDTO dto) {
         Authentication auth = getAuthenticatedUser();
         if (auth == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
@@ -49,7 +53,9 @@ public class CommentAPI {
         try {
             return ResponseEntity.ok(commentService.update(dto, auth.getName()));
         } catch (AccessDeniedException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 

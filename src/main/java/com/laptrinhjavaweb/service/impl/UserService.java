@@ -34,10 +34,16 @@ public class UserService implements IUserService {
     @Override
     @Transactional
     public void register(UserDTO dto) {
-        if (dto.getUserName() == null || dto.getUserName().trim().isEmpty()) {
-            throw new IllegalArgumentException("Tên đăng nhập không được để trống!");
+        if (dto.getUserName() == null || dto.getUserName().trim().length() < 3) {
+            throw new IllegalArgumentException("Tên đăng nhập phải có ít nhất 3 ký tự!");
         }
         String username = dto.getUserName().trim();
+        if (username.contains(" ")) {
+            throw new IllegalArgumentException("Tên đăng nhập không được chứa khoảng trắng!");
+        }
+        if (dto.getFullName() == null || dto.getFullName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Họ và tên không được để trống!");
+        }
         if (userRepository.existsByUserName(username)) {
             throw new IllegalArgumentException("Tên đăng nhập đã tồn tại!");
         }

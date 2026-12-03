@@ -1,6 +1,7 @@
 package com.laptrinhjavaweb.api.admin;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -17,13 +18,21 @@ public class CategoryAPI {
     private ICategoryService categoryService;
 
     @PostMapping("/api/category")
-    public CategoryDTO createCategory(@RequestBody CategoryDTO dto) {
-        return categoryService.save(dto);
+    public ResponseEntity<?> createCategory(@RequestBody CategoryDTO dto) {
+        try {
+            return ResponseEntity.ok(categoryService.save(dto));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     @PutMapping("/api/category")
-    public CategoryDTO updateCategory(@RequestBody CategoryDTO dto) {
-        return categoryService.save(dto);
+    public ResponseEntity<?> updateCategory(@RequestBody CategoryDTO dto) {
+        try {
+            return ResponseEntity.ok(categoryService.save(dto));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     @DeleteMapping("/api/category")

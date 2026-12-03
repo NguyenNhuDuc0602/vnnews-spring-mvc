@@ -36,6 +36,7 @@
   							${message}
 						</div>
 					</c:if>
+					<div id="validationError" class="alert alert-danger" style="display:none;"></div>
 					<form:form class="form-horizontal" role="form" id="formSubmit" modelAttribute="model">
 						<div class="form-group">
 							  <label for="categoryCode" class="col-sm-3 control-label no-padding-right">Thể loại:</label>
@@ -121,7 +122,9 @@
 	var editor = '';
 	$(document).ready(function () {
 		if (typeof CKEDITOR !== 'undefined') {
-			editor = CKEDITOR.replace('content');
+			editor = CKEDITOR.replace('content', {
+				versionCheck: false
+			});
 		}
 	});
 
@@ -158,6 +161,7 @@
 
 	$('#btnAddOrUpdateNew').click(function (e) {
 	    e.preventDefault();
+	    $('#validationError').hide().text('');
 	    var data = {};
 	    var formData = $('#formSubmit').serializeArray();
 	    $.each(formData, function (i, v) {
@@ -169,6 +173,25 @@
 	    if ($('#isHot').length > 0) {
 	    	data["isHot"] = $('#isHot').is(':checked');
 	    }
+
+	    if (!data["categoryCode"]) {
+	    	showValidationError('Vui lòng chọn thể loại bài viết!');
+	    	return;
+	    }
+	    if (!data["title"] || !data["title"].trim()) {
+	    	showValidationError('Tiêu đề bài viết không được để trống!');
+	    	return;
+	    }
+	    if (!data["shortDescription"] || !data["shortDescription"].trim()) {
+	    	showValidationError('Mô tả ngắn không được để trống!');
+	    	return;
+	    }
+	    var plainContent = $('<div>').html(data["content"] || '').text().trim();
+	    if (!plainContent) {
+	    	showValidationError('Nội dung bài viết không được để trống!');
+	    	return;
+	    }
+
 	    var id = $('#newId').val();
 	    if (id == "") {
 	    	addNew(data);
@@ -176,6 +199,11 @@
 	    	updateNew(data);
 	    }
 	});
+
+	function showValidationError(msg) {
+		$('#validationError').text(msg).show();
+		$('html, body').animate({ scrollTop: 0 }, 200);
+	}
 
 	function addNew(data) {
 		$.ajax({
@@ -187,8 +215,12 @@
             success: function (result) {
             	window.location.href = "${editNewURL}?id="+result.id+"&message=insert_success";
             },
-            error: function (error) {
-            	window.location.href = "${newURL}?page=1&limit=2&message=error_system";
+            error: function (xhr) {
+            	if (xhr.status === 400 && xhr.responseText) {
+            		showValidationError(xhr.responseText);
+            	} else {
+            		window.location.href = "${newURL}?page=1&limit=5&message=error_system";
+            	}
             }
         });
 	}
@@ -203,8 +235,12 @@
             success: function (result) {
             	window.location.href = "${editNewURL}?id="+result.id+"&message=update_success";
             },
-            error: function (error) {
-            	window.location.href = "${editNewURL}?id="+result.id+"&message=error_system";
+            error: function (xhr) {
+            	if ((xhr.status === 400 || xhr.status === 403) && xhr.responseText) {
+            		showValidationError(xhr.responseText);
+            	} else {
+            		window.location.href = "${editNewURL}?id="+$('#newId').val()+"&message=error_system";
+            	}
             }
         });
 	}

@@ -361,14 +361,29 @@
         });
 
         $('#btnSavePassword').on('click', function () {
+            var oldPassword = $('#oldPassword').val();
+            var newPassword = $('#newPassword').val();
+            var confirmPassword = $('#confirmPassword').val();
+            if (!oldPassword) {
+                alert('Vui lòng nhập mật khẩu hiện tại!');
+                return;
+            }
+            if (!newPassword || newPassword.length < 6) {
+                alert('Mật khẩu mới phải có ít nhất 6 ký tự!');
+                return;
+            }
+            if (newPassword !== confirmPassword) {
+                alert('Mật khẩu xác nhận không khớp!');
+                return;
+            }
             $.ajax({
                 url: '${profilePasswordAPI}',
                 type: 'PUT',
                 contentType: 'application/json',
                 data: JSON.stringify({
-                    oldPassword: $('#oldPassword').val(),
-                    newPassword: $('#newPassword').val(),
-                    confirmPassword: $('#confirmPassword').val()
+                    oldPassword: oldPassword,
+                    newPassword: newPassword,
+                    confirmPassword: confirmPassword
                 }),
                 success: function () {
                     alert('Đổi mật khẩu thành công!');

@@ -92,6 +92,22 @@ public class NewService implements INewService {
     @Override
     @Transactional
     public NewDTO save(NewDTO dto) {
+        if (dto.getCategoryCode() == null || dto.getCategoryCode().trim().isEmpty()) {
+            throw new IllegalArgumentException("Vui lòng chọn thể loại bài viết!");
+        }
+        if (dto.getTitle() == null || dto.getTitle().trim().isEmpty()) {
+            throw new IllegalArgumentException("Tiêu đề bài viết không được để trống!");
+        }
+        if (dto.getShortDescription() == null || dto.getShortDescription().trim().isEmpty()) {
+            throw new IllegalArgumentException("Mô tả ngắn không được để trống!");
+        }
+        String plainContent = dto.getContent() != null
+                ? dto.getContent().replaceAll("<[^>]*>", "").replace("&nbsp;", " ").trim()
+                : "";
+        if (plainContent.isEmpty()) {
+            throw new IllegalArgumentException("Nội dung bài viết không được để trống!");
+        }
+
         String currentUsername = getCurrentUsername();
         boolean isAdmin = isCurrentUserAdmin();
 

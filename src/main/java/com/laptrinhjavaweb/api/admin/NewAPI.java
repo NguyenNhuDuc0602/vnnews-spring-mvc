@@ -33,16 +33,22 @@ public class NewAPI {
     }
 
     @PostMapping("/api/new")
-    public ResponseEntity<NewDTO> createNew(@RequestBody NewDTO newDTO) {
-        return ResponseEntity.ok(newService.save(newDTO));
+    public ResponseEntity<?> createNew(@RequestBody NewDTO newDTO) {
+        try {
+            return ResponseEntity.ok(newService.save(newDTO));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     @PutMapping("/api/new")
-    public ResponseEntity<NewDTO> updateNew(@RequestBody NewDTO updateNew) {
+    public ResponseEntity<?> updateNew(@RequestBody NewDTO updateNew) {
         try {
             return ResponseEntity.ok(newService.save(updateNew));
         } catch (AccessDeniedException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
 
