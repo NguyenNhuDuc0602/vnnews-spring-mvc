@@ -39,6 +39,31 @@
             </ul>
         </li>
 
+        <li>
+            <a href="#" class="dropdown-toggle">
+                <i class="menu-icon fa fa-play-circle"></i>
+                <span class="menu-text">Quản lý VNNews GO</span>
+                <b class="arrow fa fa-angle-down"></b>
+            </a>
+            <b class="arrow"></b>
+            <ul class="submenu">
+                <li>
+                    <a href='<c:url value="/quan-tri/vnews-go/danh-sach"/>'>
+                        <i class="menu-icon fa fa-caret-right"></i>
+                        DS video ngắn
+                    </a>
+                    <b class="arrow"></b>
+                </li>
+                <li>
+                    <a href='<c:url value="/quan-tri/vnews-go/chinh-sua"/>'>
+                        <i class="menu-icon fa fa-caret-right"></i>
+                        Thêm video ngắn
+                    </a>
+                    <b class="arrow"></b>
+                </li>
+            </ul>
+        </li>
+
         <security:authorize access="hasRole('ADMIN')">
             <li>
                 <a href='<c:url value="/quan-tri/the-loai/danh-sach"/>'>

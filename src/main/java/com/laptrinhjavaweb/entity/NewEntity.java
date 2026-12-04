@@ -25,6 +25,9 @@ public class NewEntity extends BaseEntity {
     @Column(name = "thumbnail")
     private String thumbnail;
 
+    @Column(name = "video_url", length = 500)
+    private String videoUrl;
+
     @Column(name = "shortdescription", columnDefinition = "NVARCHAR(MAX)")
     private String shortDescription;
 
@@ -68,6 +71,14 @@ public class NewEntity extends BaseEntity {
 
     public void setThumbnail(String thumbnail) {
         this.thumbnail = thumbnail;
+    }
+
+    public String getVideoUrl() {
+        return videoUrl;
+    }
+
+    public void setVideoUrl(String videoUrl) {
+        this.videoUrl = videoUrl;
     }
 
     public String getShortDescription() {

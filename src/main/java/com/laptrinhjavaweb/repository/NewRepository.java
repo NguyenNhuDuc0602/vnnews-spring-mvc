@@ -41,4 +41,12 @@ public interface NewRepository extends JpaRepository<NewEntity, Long> {
 
     @Query("SELECT COALESCE(SUM(n.viewCount), 0) FROM NewEntity n")
     long sumViewCount();
+
+    List<NewEntity> findByStatusAndVideoUrlIsNotNullAndVideoUrlNotOrderByPublishedDateDesc(int status, String empty);
+
+    List<NewEntity> findByStatusAndCategoryCodeAndVideoUrlIsNotNullAndVideoUrlNotOrderByPublishedDateDesc(int status, String categoryCode, String empty);
+
+    List<NewEntity> findByStatusAndVideoUrlIsNotNullAndVideoUrlNotAndTitleContainingIgnoreCaseOrderByPublishedDateDesc(int status, String empty, String keyword);
+
+    List<NewEntity> findByStatusAndCategoryCodeAndVideoUrlIsNotNullAndVideoUrlNotAndTitleContainingIgnoreCaseOrderByPublishedDateDesc(int status, String categoryCode, String empty, String keyword);
 }

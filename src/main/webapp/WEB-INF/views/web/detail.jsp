@@ -12,17 +12,24 @@
     <div class="row">
         <!-- Cột trái: Nội dung chi tiết bài viết -->
         <div class="col-lg-8">
-            <nav aria-label="breadcrumb">
-                <ol class="breadcrumb bg-light px-3 py-2 small">
-                    <li class="breadcrumb-item"><a href="<c:url value='/trang-chu'/>">Trang chủ</a></li>
-                    <c:if test="${not empty article.categoryName}">
-                        <li class="breadcrumb-item">
-                            <a href="<c:url value='/trang-chu?category=${article.categoryCode}'/>">${article.categoryName}</a>
-                        </li>
-                    </c:if>
-                    <li class="breadcrumb-item active" aria-current="page">Chi tiết</li>
-                </ol>
-            </nav>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <nav aria-label="breadcrumb" class="flex-grow-1 mr-2">
+                    <ol class="breadcrumb bg-light px-3 py-2 small mb-0">
+                        <li class="breadcrumb-item"><a href="<c:url value='/trang-chu'/>">Trang chủ</a></li>
+                        <c:if test="${not empty article.categoryName}">
+                            <li class="breadcrumb-item">
+                                <a href="<c:url value='/trang-chu?category=${article.categoryCode}'/>">${article.categoryName}</a>
+                            </li>
+                        </c:if>
+                        <li class="breadcrumb-item active" aria-current="page">Chi tiết</li>
+                    </ol>
+                </nav>
+                <security:authorize access="hasAnyRole('ADMIN', 'EDITOR')">
+                    <a href="<c:url value='/quan-tri/trang-chu'/>" class="btn btn-sm btn-outline-dark text-nowrap">
+                        &larr; Về Dashboard
+                    </a>
+                </security:authorize>
+            </div>
 
             <h1 class="h2 font-weight-bold mb-2">${article.title}</h1>
             <div class="d-flex justify-content-between align-items-center text-muted small border-bottom pb-3 mb-3">
@@ -51,9 +58,48 @@
                 </div>
             </c:if>
 
-            <div class="article-content my-4" style="line-height: 1.8; font-size: 1.05rem;">
+            <div class="article-content my-4" id="articleContentBody" style="line-height: 1.8; font-size: 1.05rem;">
                 ${article.content}
             </div>
+
+            <c:if test="${not empty article.videoUrl}">
+                <div class="my-4" id="articleVideoContainer" data-video-url="<c:out value='${article.videoUrl}'/>"></div>
+                <script>
+                    (function () {
+                        var box = document.getElementById('articleVideoContainer');
+                        var contentEl = document.getElementById('articleContentBody');
+                        if (!box) return;
+                        var url = (box.getAttribute('data-video-url') || '').trim();
+                        if (!url) return;
+
+                        var match = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+                        if (match) {
+                            box.innerHTML = '<div class="embed-responsive embed-responsive-16by9 rounded shadow-sm">' +
+                                '<iframe class="embed-responsive-item" src="https://www.youtube.com/embed/' + match[1] + '" allowfullscreen></iframe>' +
+                                '</div>';
+                        } else {
+                            var video = document.createElement('video');
+                            video.controls = true;
+                            video.className = 'w-100 rounded shadow-sm';
+                            video.style.maxHeight = '480px';
+                            var source = document.createElement('source');
+                            source.src = url;
+                            video.appendChild(source);
+                            box.appendChild(video);
+                        }
+
+                        // Chèn video vào giữa nội dung (sau đoạn đầu tiên / giữa bài) nếu bài có nhiều đoạn
+                        if (contentEl) {
+                            var blocks = contentEl.querySelectorAll(':scope > p, :scope > div, :scope > h2, :scope > h3, :scope > h4, :scope > ul, :scope > ol, :scope > blockquote');
+                            if (blocks.length >= 2) {
+                                var insertIndex = Math.max(0, Math.floor(blocks.length / 2) - 1);
+                                var anchor = blocks[insertIndex];
+                                anchor.parentNode.insertBefore(box, anchor.nextSibling);
+                            }
+                        }
+                    })();
+                </script>
+            </c:if>
 
             <!-- Khu vực Bình luận -->
             <div class="mt-5 pt-4 border-top" id="comment-section">

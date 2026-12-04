@@ -57,6 +57,7 @@ public class SecurityConfig {
         ClientRegistration google = CommonOAuth2Provider.GOOGLE.getBuilder("google")
                 .clientId(googleClientId)
                 .clientSecret(googleClientSecret)
+                .scope("profile", "email")
                 .build();
         return new InMemoryClientRegistrationRepository(google);
     }
@@ -81,7 +82,9 @@ public class SecurityConfig {
                 .requestMatchers(
                     AntPathRequestMatcher.antMatcher("/quan-tri/trang-chu"),
                     AntPathRequestMatcher.antMatcher("/quan-tri/bai-viet/**"),
+                    AntPathRequestMatcher.antMatcher("/quan-tri/vnews-go/**"),
                     AntPathRequestMatcher.antMatcher("/api/new/**"),
+                    AntPathRequestMatcher.antMatcher("/api/short-video/**"),
                     AntPathRequestMatcher.antMatcher("/api/upload/**")
                 ).hasAnyRole("ADMIN", "EDITOR")
                 .requestMatchers(
@@ -95,7 +98,11 @@ public class SecurityConfig {
                     AntPathRequestMatcher.antMatcher("/api/profile/**"),
                     AntPathRequestMatcher.antMatcher(HttpMethod.POST, "/api/comment/**"),
                     AntPathRequestMatcher.antMatcher(HttpMethod.PUT, "/api/comment/**"),
-                    AntPathRequestMatcher.antMatcher(HttpMethod.DELETE, "/api/comment/**")
+                    AntPathRequestMatcher.antMatcher(HttpMethod.DELETE, "/api/comment/**"),
+                    AntPathRequestMatcher.antMatcher(HttpMethod.POST, "/api/vnews-go/*/like"),
+                    AntPathRequestMatcher.antMatcher(HttpMethod.POST, "/api/vnews-go/*/comments"),
+                    AntPathRequestMatcher.antMatcher(HttpMethod.PUT, "/api/vnews-go/comments/*"),
+                    AntPathRequestMatcher.antMatcher(HttpMethod.DELETE, "/api/vnews-go/comments/*")
                 ).authenticated()
                 .anyRequest().permitAll()
             )
@@ -114,7 +121,11 @@ public class SecurityConfig {
                     .userService(customOAuth2UserService)
                 )
                 .successHandler(customSuccessHandler)
-                .failureUrl("/dang-nhap?incorrectAccount")
+                .failureHandler((request, response, exception) -> {
+                    System.err.println("OAuth2 Login failed: " + exception.getMessage());
+                    exception.printStackTrace();
+                    response.sendRedirect(request.getContextPath() + "/dang-nhap?oauthError");
+                })
             )
             .logout(logout -> logout
                 .logoutRequestMatcher(AntPathRequestMatcher.antMatcher("/thoat"))

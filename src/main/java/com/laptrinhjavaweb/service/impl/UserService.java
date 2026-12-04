@@ -2,7 +2,10 @@ package com.laptrinhjavaweb.service.impl;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -22,6 +25,9 @@ import com.laptrinhjavaweb.service.IUserService;
 @Service
 public class UserService implements IUserService {
 
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+
     @Autowired
     private UserRepository userRepository;
 
@@ -31,47 +37,128 @@ public class UserService implements IUserService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private EmailService emailService;
+
     @Override
     @Transactional
     public void register(UserDTO dto) {
-        if (dto.getUserName() == null || dto.getUserName().trim().length() < 3) {
-            throw new IllegalArgumentException("Tên đăng nhập phải có ít nhất 3 ký tự!");
-        }
-        String username = dto.getUserName().trim();
-        if (username.contains(" ")) {
-            throw new IllegalArgumentException("Tên đăng nhập không được chứa khoảng trắng!");
-        }
-        if (dto.getFullName() == null || dto.getFullName().trim().isEmpty()) {
-            throw new IllegalArgumentException("Họ và tên không được để trống!");
-        }
-        if (userRepository.existsByUserName(username)) {
-            throw new IllegalArgumentException("Tên đăng nhập đã tồn tại!");
-        }
-        if (dto.getEmail() != null && !dto.getEmail().trim().isEmpty()
-                && userRepository.existsByEmail(dto.getEmail().trim())) {
-            throw new IllegalArgumentException("Email đã được sử dụng!");
-        }
         if (dto.getPassword() == null || dto.getPassword().length() < 6) {
             throw new IllegalArgumentException("Mật khẩu phải có ít nhất 6 ký tự!");
         }
         if (!dto.getPassword().equals(dto.getConfirmPassword())) {
             throw new IllegalArgumentException("Mật khẩu xác nhận không khớp!");
         }
+        validateAndSaveUser(dto, "USER", 1, dto.getPassword(), false);
+    }
 
-        RoleEntity userRole = roleRepository.findOneByCode("USER");
-        if (userRole == null) {
-            throw new IllegalStateException("Chưa có role USER trong hệ thống!");
+    @Override
+    @Transactional
+    public String createByAdmin(UserDTO dto, String baseUrl) {
+        if (dto.getEmail() == null || dto.getEmail().trim().isEmpty()) {
+            throw new IllegalArgumentException("Email là bắt buộc để gửi link đặt mật khẩu!");
+        }
+        String roleCode = (dto.getRoleCode() != null && !dto.getRoleCode().trim().isEmpty())
+                ? dto.getRoleCode().trim()
+                : "USER";
+        int status = (dto.getStatus() != null && (dto.getStatus() == 0 || dto.getStatus() == 1))
+                ? dto.getStatus()
+                : 1;
+        String randomPassword = UUID.randomUUID().toString();
+        UserEntity saved = validateAndSaveUser(dto, roleCode, status, randomPassword, true);
+
+        String setPasswordUrl = baseUrl + "/dat-mat-khau?token=" + saved.getResetToken();
+        boolean sent = emailService.sendSetPasswordEmail(
+                saved.getEmail(), saved.getFullName(), saved.getUserName(), setPasswordUrl);
+        if (sent) {
+            return "Đã tạo tài khoản và gửi email đặt mật khẩu tới " + saved.getEmail() + "!";
+        }
+        return "Đã tạo tài khoản! (Chưa cấu hình mail.properties) Link đặt mật khẩu: " + setPasswordUrl;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isValidResetToken(String token) {
+        if (token == null || token.trim().isEmpty()) {
+            return false;
+        }
+        UserEntity entity = userRepository.findOneByResetToken(token.trim());
+        return entity != null
+                && entity.getResetTokenExpiry() != null
+                && entity.getResetTokenExpiry().after(new Date());
+    }
+
+    @Override
+    @Transactional
+    public void resetPasswordByToken(String token, String newPassword, String confirmPassword) {
+        if (token == null || token.trim().isEmpty()) {
+            throw new IllegalArgumentException("Link đặt mật khẩu không hợp lệ!");
+        }
+        UserEntity entity = userRepository.findOneByResetToken(token.trim());
+        if (entity == null || entity.getResetTokenExpiry() == null
+                || !entity.getResetTokenExpiry().after(new Date())) {
+            throw new IllegalArgumentException("Link đặt mật khẩu không hợp lệ hoặc đã hết hạn!");
+        }
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 6 ký tự!");
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            throw new IllegalArgumentException("Mật khẩu xác nhận không khớp!");
+        }
+        entity.setPassword(passwordEncoder.encode(newPassword));
+        entity.setResetToken(null);
+        entity.setResetTokenExpiry(null);
+        userRepository.save(entity);
+    }
+
+    private UserEntity validateAndSaveUser(UserDTO dto, String roleCode, int status,
+                                           String rawPassword, boolean generateResetToken) {
+        if (dto.getUserName() == null || dto.getUserName().trim().length() < 3) {
+            throw new IllegalArgumentException("Tên đăng nhập phải có ít nhất 3 ký tự!");
+        }
+        String username = dto.getUserName().trim();
+        if (username.length() > 50) {
+            throw new IllegalArgumentException("Tên đăng nhập tối đa 50 ký tự!");
+        }
+        if (username.contains(" ")) {
+            throw new IllegalArgumentException("Tên đăng nhập không được chứa khoảng trắng!");
+        }
+        if (dto.getFullName() == null || dto.getFullName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Họ và tên không được để trống!");
+        }
+        if (dto.getFullName().trim().length() > 100) {
+            throw new IllegalArgumentException("Họ và tên tối đa 100 ký tự!");
+        }
+        if (userRepository.existsByUserName(username)) {
+            throw new IllegalArgumentException("Tên đăng nhập đã tồn tại!");
+        }
+        if (dto.getEmail() != null && !dto.getEmail().trim().isEmpty()) {
+            String email = dto.getEmail().trim();
+            if (email.length() > 150 || !EMAIL_PATTERN.matcher(email).matches()) {
+                throw new IllegalArgumentException("Email không đúng định dạng!");
+            }
+            if (userRepository.existsByEmail(email)) {
+                throw new IllegalArgumentException("Email đã được sử dụng!");
+            }
+        }
+
+        RoleEntity role = roleRepository.findOneByCode(roleCode);
+        if (role == null) {
+            throw new IllegalStateException("Chưa có role " + roleCode + " trong hệ thống!");
         }
 
         UserEntity entity = new UserEntity();
         entity.setUserName(username);
-        entity.setPassword(passwordEncoder.encode(dto.getPassword()));
-        entity.setFullName(dto.getFullName() != null && !dto.getFullName().trim().isEmpty()
-                ? dto.getFullName().trim() : username);
-        entity.setEmail(dto.getEmail() != null ? dto.getEmail().trim() : null);
-        entity.setStatus(1);
-        entity.setRole(userRole);
-        userRepository.save(entity);
+        entity.setPassword(passwordEncoder.encode(rawPassword));
+        entity.setFullName(dto.getFullName().trim());
+        entity.setEmail(dto.getEmail() != null && !dto.getEmail().trim().isEmpty() ? dto.getEmail().trim() : null);
+        entity.setStatus(status);
+        entity.setRole(role);
+        if (generateResetToken) {
+            entity.setResetToken(UUID.randomUUID().toString());
+            entity.setResetTokenExpiry(new Date(System.currentTimeMillis() + 24L * 60 * 60 * 1000));
+        }
+        return userRepository.save(entity);
     }
 
     @Override
@@ -102,13 +189,17 @@ public class UserService implements IUserService {
             throw new IllegalArgumentException("Không thể tự khóa tài khoản đang đăng nhập!");
         }
         if (status != null) {
+            if (status != 0 && status != 1) {
+                throw new IllegalArgumentException("Trạng thái tài khoản không hợp lệ!");
+            }
             entity.setStatus(status);
         }
         if (roleCode != null && !roleCode.trim().isEmpty()) {
             RoleEntity role = roleRepository.findOneByCode(roleCode.trim());
-            if (role != null) {
-                entity.setRole(role);
+            if (role == null) {
+                throw new IllegalArgumentException("Quyền không tồn tại!");
             }
+            entity.setRole(role);
         }
         userRepository.save(entity);
     }
@@ -143,14 +234,25 @@ public class UserService implements IUserService {
         if (entity == null) {
             throw new IllegalArgumentException("Tài khoản không tồn tại!");
         }
-        if (dto.getFullName() != null && !dto.getFullName().trim().isEmpty()) {
-            entity.setFullName(dto.getFullName().trim());
+        if (dto.getFullName() != null) {
+            String fullName = dto.getFullName().trim();
+            if (fullName.isEmpty()) {
+                throw new IllegalArgumentException("Họ và tên không được để trống!");
+            }
+            if (fullName.length() > 100) {
+                throw new IllegalArgumentException("Họ và tên tối đa 100 ký tự!");
+            }
+            entity.setFullName(fullName);
         }
         if (dto.getEmail() != null) {
             String newEmail = dto.getEmail().trim();
-            if (!newEmail.isEmpty() && !newEmail.equalsIgnoreCase(entity.getEmail())
-                    && userRepository.existsByEmail(newEmail)) {
-                throw new IllegalArgumentException("Email này đã được tài khoản khác sử dụng!");
+            if (!newEmail.isEmpty()) {
+                if (newEmail.length() > 150 || !EMAIL_PATTERN.matcher(newEmail).matches()) {
+                    throw new IllegalArgumentException("Email không đúng định dạng!");
+                }
+                if (!newEmail.equalsIgnoreCase(entity.getEmail()) && userRepository.existsByEmail(newEmail)) {
+                    throw new IllegalArgumentException("Email này đã được tài khoản khác sử dụng!");
+                }
             }
             entity.setEmail(newEmail.isEmpty() ? null : newEmail);
         }

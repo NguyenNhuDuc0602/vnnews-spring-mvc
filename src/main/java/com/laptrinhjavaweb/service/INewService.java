@@ -28,4 +28,5 @@ public interface INewService {
     NewDTO findPublishedBySlugAndIncreaseView(String slug);
     NewDTO findPublishedByIdAndIncreaseView(Long id);
     List<NewDTO> findRelatedNews(String categoryCode, Long excludeId);
+    List<NewDTO> findVideoNews(String categoryCode, String keyword);
 }

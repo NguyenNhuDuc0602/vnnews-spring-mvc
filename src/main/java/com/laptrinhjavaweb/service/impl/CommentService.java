@@ -74,6 +74,9 @@ public class CommentService implements ICommentService {
     @Override
     @Transactional
     public void updateStatus(Long id, Integer status) {
+        if (status == null || (status != 0 && status != 1)) {
+            throw new IllegalArgumentException("Trạng thái bình luận không hợp lệ!");
+        }
         CommentEntity entity = commentRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Bình luận không tồn tại!"));
         entity.setStatus(status);
@@ -83,8 +86,14 @@ public class CommentService implements ICommentService {
     @Override
     @Transactional
     public CommentDTO save(CommentDTO dto, String username) {
+        if (dto.getNewsId() == null) {
+            throw new IllegalArgumentException("Thiếu mã bài viết!");
+        }
         if (dto.getContent() == null || dto.getContent().trim().isEmpty()) {
             throw new IllegalArgumentException("Nội dung bình luận không được để trống!");
+        }
+        if (dto.getContent().trim().length() > 1000) {
+            throw new IllegalArgumentException("Bình luận tối đa 1000 ký tự!");
         }
         UserEntity user = userRepository.findOneByUserNameAndStatus(username, ACTIVE_STATUS);
         if (user == null) {

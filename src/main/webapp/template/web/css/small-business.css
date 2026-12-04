@@ -4,5 +4,28 @@
  * Licensed under MIT (https://github.com/BlackrockDigital/startbootstrap-small-business/blob/master/LICENSE)
  */
 body {
-  padding-top: 56px;
+  padding-top: 0;
+  overflow-x: hidden;
+}
+
+.article-content {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.article-content img {
+  max-width: 100% !important;
+  height: auto !important;
+  border-radius: 6px;
+}
+
+.article-content iframe,
+.article-content video {
+  max-width: 100%;
+}
+
+@media (max-width: 576px) {
+  .article-content {
+    font-size: 1rem !important;
+  }
 }

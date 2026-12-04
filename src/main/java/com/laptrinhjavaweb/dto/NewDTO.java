@@ -7,6 +7,7 @@ public class NewDTO extends AbstractDTO<NewDTO> {
     private String title;
     private String slug;
     private String thumbnail;
+    private String videoUrl;
     private String shortDescription;
     private String content;
     private Long categoryId;
@@ -30,6 +31,12 @@ public class NewDTO extends AbstractDTO<NewDTO> {
     }
     public void setThumbnail(String thumbnail) {
         this.thumbnail = thumbnail;
+    }
+    public String getVideoUrl() {
+        return videoUrl;
+    }
+    public void setVideoUrl(String videoUrl) {
+        this.videoUrl = videoUrl;
     }
     public String getShortDescription() {
         return shortDescription;

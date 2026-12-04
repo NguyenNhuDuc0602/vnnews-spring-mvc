@@ -98,8 +98,14 @@ public class NewService implements INewService {
         if (dto.getTitle() == null || dto.getTitle().trim().isEmpty()) {
             throw new IllegalArgumentException("Tiêu đề bài viết không được để trống!");
         }
+        if (dto.getTitle().trim().length() > 255) {
+            throw new IllegalArgumentException("Tiêu đề bài viết tối đa 255 ký tự!");
+        }
         if (dto.getShortDescription() == null || dto.getShortDescription().trim().isEmpty()) {
             throw new IllegalArgumentException("Mô tả ngắn không được để trống!");
+        }
+        if (dto.getShortDescription().trim().length() > 1000) {
+            throw new IllegalArgumentException("Mô tả ngắn tối đa 1000 ký tự!");
         }
         String plainContent = dto.getContent() != null
                 ? dto.getContent().replaceAll("<[^>]*>", "").replace("&nbsp;", " ").trim()
@@ -136,6 +142,9 @@ public class NewService implements INewService {
 
         entity.setTitle(dto.getTitle());
         entity.setThumbnail(dto.getThumbnail());
+        entity.setVideoUrl(dto.getVideoUrl() != null && !dto.getVideoUrl().trim().isEmpty()
+                ? dto.getVideoUrl().trim()
+                : null);
         entity.setShortDescription(dto.getShortDescription());
         entity.setContent(dto.getContent());
 
@@ -161,7 +170,10 @@ public class NewService implements INewService {
         }
 
         if (dto.getCategoryCode() != null) {
-            CategoryEntity category = categoryRepository.findOneByCode(dto.getCategoryCode());
+            CategoryEntity category = categoryRepository.findOneByCode(dto.getCategoryCode().trim());
+            if (category == null) {
+                throw new IllegalArgumentException("Thể loại bài viết không tồn tại!");
+            }
             entity.setCategory(category);
         }
         return toDTO(newRepository.save(entity));
@@ -307,6 +319,29 @@ public class NewService implements INewService {
                 STATUS_PUBLISHED, categoryCode, excludeId));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<NewDTO> findVideoNews(String categoryCode, String keyword) {
+        boolean hasCat = categoryCode != null && !categoryCode.trim().isEmpty();
+        boolean hasKey = keyword != null && !keyword.trim().isEmpty();
+        if (hasCat && hasKey) {
+            return toDTOList(newRepository
+                    .findByStatusAndCategoryCodeAndVideoUrlIsNotNullAndVideoUrlNotAndTitleContainingIgnoreCaseOrderByPublishedDateDesc(
+                            STATUS_PUBLISHED, categoryCode.trim(), "", keyword.trim()));
+        }
+        if (hasCat) {
+            return toDTOList(newRepository.findByStatusAndCategoryCodeAndVideoUrlIsNotNullAndVideoUrlNotOrderByPublishedDateDesc(
+                    STATUS_PUBLISHED, categoryCode.trim(), ""));
+        }
+        if (hasKey) {
+            return toDTOList(newRepository
+                    .findByStatusAndVideoUrlIsNotNullAndVideoUrlNotAndTitleContainingIgnoreCaseOrderByPublishedDateDesc(
+                            STATUS_PUBLISHED, "", keyword.trim()));
+        }
+        return toDTOList(newRepository.findByStatusAndVideoUrlIsNotNullAndVideoUrlNotOrderByPublishedDateDesc(
+                STATUS_PUBLISHED, ""));
+    }
+
     private NewDTO increaseViewAndToDTO(NewEntity entity) {
         if (entity == null) {
             return null;
@@ -330,6 +365,7 @@ public class NewService implements INewService {
         dto.setTitle(entity.getTitle());
         dto.setSlug(entity.getSlug());
         dto.setThumbnail(entity.getThumbnail());
+        dto.setVideoUrl(entity.getVideoUrl());
         dto.setShortDescription(entity.getShortDescription());
         dto.setContent(entity.getContent());
         dto.setViewCount(entity.getViewCount());

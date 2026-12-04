@@ -1,6 +1,7 @@
 package com.laptrinhjavaweb.api.admin;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,7 +37,14 @@ public class CategoryAPI {
     }
 
     @DeleteMapping("/api/category")
-    public void deleteCategory(@RequestBody long[] ids) {
-        categoryService.delete(ids);
+    public ResponseEntity<String> deleteCategory(@RequestBody long[] ids) {
+        try {
+            categoryService.delete(ids);
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.badRequest().body("Không thể xóa chuyên mục đang có bài viết hoặc video!");
+        }
     }
 }

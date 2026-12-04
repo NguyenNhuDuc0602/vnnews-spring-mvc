@@ -23,6 +23,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.laptrinhjavaweb.dto.UserDTO;
 import com.laptrinhjavaweb.service.IProfileNewsService;
 import com.laptrinhjavaweb.service.IUserService;
+import com.laptrinhjavaweb.service.impl.CloudinaryService;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -36,6 +37,9 @@ public class ProfileAPI {
 
     @Autowired
     private IProfileNewsService profileNewsService;
+
+    @Autowired
+    private CloudinaryService cloudinaryService;
 
     @PostMapping("/api/profile/saved/{newsId}")
     public ResponseEntity<Map<String, Boolean>> toggleSave(@PathVariable("newsId") Long newsId) {
@@ -98,15 +102,20 @@ public class ProfileAPI {
             return ResponseEntity.badRequest().body(Collections.singletonMap("error", "Chỉ hỗ trợ ảnh jpg, png, gif, webp!"));
         }
 
-        String uploadPath = request.getServletContext().getRealPath("/template/upload");
-        File uploadDir = new File(uploadPath);
-        if (!uploadDir.exists()) {
-            uploadDir.mkdirs();
-        }
-        String savedFileName = "avatar_" + UUID.randomUUID() + ext;
         try {
-            file.transferTo(new File(uploadDir, savedFileName));
-            String avatarUrl = request.getContextPath() + "/template/upload/" + savedFileName;
+            String avatarUrl;
+            if (cloudinaryService.isConfigured()) {
+                avatarUrl = cloudinaryService.upload(file, "image", "vnnews/avatars");
+            } else {
+                String uploadPath = request.getServletContext().getRealPath("/template/upload");
+                File uploadDir = new File(uploadPath);
+                if (!uploadDir.exists()) {
+                    uploadDir.mkdirs();
+                }
+                String savedFileName = "avatar_" + UUID.randomUUID() + ext;
+                file.transferTo(new File(uploadDir, savedFileName));
+                avatarUrl = request.getContextPath() + "/template/upload/" + savedFileName;
+            }
             userService.updateAvatar(username, avatarUrl);
             return ResponseEntity.ok(Collections.singletonMap("url", avatarUrl));
         } catch (IOException e) {

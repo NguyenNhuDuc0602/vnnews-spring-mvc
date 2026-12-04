@@ -17,6 +17,7 @@ import com.laptrinhjavaweb.service.ICategoryService;
 import com.laptrinhjavaweb.service.ICommentService;
 import com.laptrinhjavaweb.service.INewService;
 import com.laptrinhjavaweb.service.IProfileNewsService;
+import com.laptrinhjavaweb.service.IShortVideoService;
 import com.laptrinhjavaweb.service.IUserService;
 
 @Controller(value = "homeControllerOfWeb")
@@ -24,6 +25,9 @@ public class HomeController {
 
     @Autowired
     private INewService newService;
+
+    @Autowired
+    private IShortVideoService shortVideoService;
 
     @Autowired
     private ICategoryService categoryService;
@@ -84,6 +88,21 @@ public class HomeController {
         return mav;
     }
 
+    @RequestMapping(value = "/vnews-go", method = RequestMethod.GET)
+    public ModelAndView vnewsGoPage(@RequestParam(value = "category", required = false) String category,
+                                    @RequestParam(value = "keyword", required = false) String keyword) {
+        ModelAndView mav = new ModelAndView("web/vnews-go");
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String currentUsername = (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal()))
+                ? auth.getName()
+                : null;
+        mav.addObject("videos", shortVideoService.findPublished(category, keyword, currentUsername));
+        mav.addObject("categories", categoryService.findAll());
+        mav.addObject("currentCategory", category);
+        mav.addObject("keyword", keyword);
+        return mav;
+    }
+
     @RequestMapping(value = "/dang-ky", method = RequestMethod.GET)
     public ModelAndView registerPage() {
         ModelAndView mav = new ModelAndView("register");
@@ -107,6 +126,34 @@ public class HomeController {
     @RequestMapping(value = "/dang-nhap", method = RequestMethod.GET)
     public ModelAndView loginPage() {
         return new ModelAndView("login");
+    }
+
+    @RequestMapping(value = "/dat-mat-khau", method = RequestMethod.GET)
+    public ModelAndView setPasswordPage(@RequestParam(value = "token", required = false) String token) {
+        ModelAndView mav = new ModelAndView("set-password");
+        boolean valid = userService.isValidResetToken(token);
+        mav.addObject("valid", valid);
+        mav.addObject("token", token);
+        if (!valid) {
+            mav.addObject("error", "Link đặt mật khẩu không hợp lệ hoặc đã hết hạn!");
+        }
+        return mav;
+    }
+
+    @RequestMapping(value = "/dat-mat-khau", method = RequestMethod.POST)
+    public ModelAndView setPasswordSubmit(@RequestParam("token") String token,
+                                          @RequestParam("newPassword") String newPassword,
+                                          @RequestParam("confirmPassword") String confirmPassword) {
+        try {
+            userService.resetPasswordByToken(token, newPassword, confirmPassword);
+            return new ModelAndView("redirect:/dang-nhap?resetSuccess");
+        } catch (IllegalArgumentException e) {
+            ModelAndView mav = new ModelAndView("set-password");
+            mav.addObject("valid", userService.isValidResetToken(token));
+            mav.addObject("token", token);
+            mav.addObject("error", e.getMessage());
+            return mav;
+        }
     }
 
     @RequestMapping(value = "/accessDenied", method = RequestMethod.GET)

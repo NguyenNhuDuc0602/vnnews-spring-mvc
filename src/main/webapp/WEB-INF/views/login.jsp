@@ -4,6 +4,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <title>Đăng nhập - VNNews</title>
     <link href="<c:url value='/template/web/vendor/bootstrap/css/bootstrap.min.css'/>" rel="stylesheet">
     <style>
@@ -101,6 +102,11 @@
                                 Sai tên đăng nhập hoặc mật khẩu!
                             </div>
                         </c:if>
+                        <c:if test="${param.oauthError != null}">
+                            <div class="alert alert-danger py-2 small">
+                                Đăng nhập bằng Google thất bại! Vui lòng kiểm tra lại hoặc thử lại sau.
+                            </div>
+                        </c:if>
                         <c:if test="${param.accessDenied != null}">
                             <div class="alert alert-warning py-2 small">
                                 Bạn không có quyền truy cập trang này!
@@ -109,6 +115,11 @@
                         <c:if test="${param.registerSuccess != null}">
                             <div class="alert alert-success py-2 small">
                                 Đăng ký thành công! Vui lòng đăng nhập.
+                            </div>
+                        </c:if>
+                        <c:if test="${param.resetSuccess != null}">
+                            <div class="alert alert-success py-2 small">
+                                Đặt mật khẩu thành công! Vui lòng đăng nhập.
                             </div>
                         </c:if>
 

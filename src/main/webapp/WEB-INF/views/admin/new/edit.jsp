@@ -4,6 +4,7 @@
 <c:url var="editNewURL" value="/quan-tri/bai-viet/chinh-sua"/>
 <c:url var="newAPI" value="/api/new"/>
 <c:url var="uploadAPI" value="/api/upload"/>
+<c:url var="uploadVideoAPI" value="/api/upload/video"/>
 <html>
 <head>
 <title>Chỉnh sửa bài viết</title>
@@ -61,6 +62,16 @@
 									<div class="clearfix"></div>
 									<img id="thumbnailPreview" src="${model.thumbnail}" alt="Preview"
 										 style="max-height: 150px; margin-top: 8px; ${empty model.thumbnail ? 'display:none;' : ''}"/>
+								</div>
+						</div>
+						<div class="form-group">
+								<label class="col-sm-3 control-label no-padding-right" for="videoUrl">Video bài viết</label>
+								<div class="col-sm-9">
+									<input type="file" id="videoFile" accept="video/mp4,video/webm,video/ogg" class="col-xs-10 col-sm-5" style="margin-bottom: 8px;"/>
+									<form:input path="videoUrl" cssClass="col-xs-10 col-sm-5" id="videoUrl" placeholder="Hoặc dán link YouTube / URL video (.mp4)"/>
+									<div class="clearfix"></div>
+									<div id="videoUploadStatus" class="text-info small" style="margin-top: 4px; display:none;">Đang tải video lên...</div>
+									<div id="videoPreviewContainer" style="margin-top: 8px; max-width: 420px; ${empty model.videoUrl ? 'display:none;' : ''}"></div>
 								</div>
 						</div>
 						<security:authorize access="hasRole('ADMIN')">
@@ -157,6 +168,58 @@
 		} else {
 			$('#thumbnailPreview').hide();
 		}
+	});
+
+	function getYoutubeEmbedUrl(url) {
+		var match = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+		return match ? 'https://www.youtube.com/embed/' + match[1] : null;
+	}
+
+	function renderVideoPreview(url) {
+		var container = $('#videoPreviewContainer');
+		if (!url) {
+			container.empty().hide();
+			return;
+		}
+		var ytEmbed = getYoutubeEmbedUrl(url);
+		if (ytEmbed) {
+			container.html('<iframe width="100%" height="236" src="' + ytEmbed + '" frameborder="0" allowfullscreen></iframe>').show();
+		} else {
+			container.html('<video controls style="width:100%; max-height:240px;"><source src="' + $('<div>').text(url).html() + '">Trình duyệt không hỗ trợ video.</video>').show();
+		}
+	}
+
+	$(document).ready(function () {
+		renderVideoPreview($('#videoUrl').val().trim());
+	});
+
+	$('#videoFile').change(function () {
+		var file = this.files[0];
+		if (!file) return;
+		var formData = new FormData();
+		formData.append('file', file);
+		$('#videoUploadStatus').show();
+		$.ajax({
+			url: '${uploadVideoAPI}',
+			type: 'POST',
+			data: formData,
+			processData: false,
+			contentType: false,
+			success: function (res) {
+				$('#videoUploadStatus').hide();
+				$('#videoUrl').val(res.url);
+				renderVideoPreview(res.url);
+			},
+			error: function (xhr) {
+				$('#videoUploadStatus').hide();
+				var msg = (xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : 'Upload video thất bại!';
+				alert(msg);
+			}
+		});
+	});
+
+	$('#videoUrl').on('input', function () {
+		renderVideoPreview($(this).val().trim());
 	});
 
 	$('#btnAddOrUpdateNew').click(function (e) {
